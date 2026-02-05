@@ -1,0 +1,443 @@
+{
+  "name": "Resume Relevance Scoring – Analyst Intern",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -608,
+        -272
+      ],
+      "id": "eec9948c-8131-43a5-9511-0a8eb2560bc7",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "mimeType='application/pdf'",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "1uZluuUQO_1jHqDQYb4YymWDtNOEAH_Xg",
+            "mode": "list",
+            "cachedResultName": "Resumes",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1uZluuUQO_1jHqDQYb4YymWDtNOEAH_Xg"
+          },
+          "whatToSearch": "files",
+          "includeTrashed": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -400,
+        -272
+      ],
+      "id": "fbf36261-283e-47a6-a2ad-1fb9bba6bd6b",
+      "name": "Search files and folders",
+      "credentials": {
+        "googleApi": {
+          "id": "tJmxXBjaBuW7T49J",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{$json.id}}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -240,
+        -272
+      ],
+      "id": "81a76afa-089a-4c66-9645-b68710320f1e",
+      "name": "Download file",
+      "credentials": {
+        "googleApi": {
+          "id": "tJmxXBjaBuW7T49J",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "resource": "fileFolder",
+        "searchMethod": "query",
+        "queryString": "mimeType='application/pdf'",
+        "returnAll": true,
+        "filter": {
+          "driveId": {
+            "mode": "list",
+            "value": "My Drive"
+          },
+          "folderId": {
+            "__rl": true,
+            "value": "1ihz9erKnH8K6hBS6nSlhbXrm7hb2ZRp6",
+            "mode": "list",
+            "cachedResultName": "Job_Description",
+            "cachedResultUrl": "https://drive.google.com/drive/folders/1ihz9erKnH8K6hBS6nSlhbXrm7hb2ZRp6"
+          },
+          "whatToSearch": "files",
+          "includeTrashed": false
+        },
+        "options": {
+          "fields": [
+            "id",
+            "name",
+            "mimeType"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -80,
+        -256
+      ],
+      "id": "61e7321f-5cd6-4306-a88f-eb4629d81f20",
+      "name": "Search files and folders1",
+      "credentials": {
+        "googleApi": {
+          "id": "tJmxXBjaBuW7T49J",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{$json.id}}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        96,
+        -192
+      ],
+      "id": "28fb12bd-4c2c-4d81-be5e-37efdce8f955",
+      "name": "Download file1",
+      "credentials": {
+        "googleApi": {
+          "id": "tJmxXBjaBuW7T49J",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        256,
+        -288
+      ],
+      "id": "9f3c191b-eb70-42d1-8985-ae2094ca1791",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get input data from Set node\nconst resumeText = $json.resumeText;\nconst jdText = $json.jdText;\n\n// Safety check\nif (!resumeText || !jdText) {\n  throw new Error(\"resumeText or jdText is missing\");\n}\n\n// Convert to lowercase for comparison\nconst resume = resumeText.toLowerCase();\nconst jd = jdText.toLowerCase();\n\n// Define important skills/keywords (you can add more)\nconst keywords = [\n  \"python\",\n  \"sql\",\n  \"excel\",\n  \"power bi\",\n  \"tableau\",\n  \"data analysis\",\n  \"analytics\",\n  \"business\",\n  \"statistics\",\n  \"dashboard\",\n  \"reporting\",\n  \"intern\"\n];\n\n// Count matches\nlet matchCount = 0;\nconst matchedSkills = [];\n\nfor (const word of keywords) {\n  if (resume.includes(word) && jd.includes(word)) {\n    matchCount++;\n    matchedSkills.push(word);\n  }\n}\n\n// Calculate score (simple logic)\nconst score = Math.round((matchCount / keywords.length) * 100);\n\n// Explanation\nconst explanation = `\nMatched Skills: ${matchedSkills.join(\", \") || \"None\"}\nMatched ${matchCount} out of ${keywords.length} key skills.\n`;\n\n// Return final result\nreturn [\n  {\n    json: {\n      relevanceScore: score,\n      explanation: explanation.trim()\n    }\n  }\n];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        304,
+        96
+      ],
+      "id": "16500b45-db91-4ad9-a1e4-af729e50367c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "16a208f0-ec29-42d5-9959-9768dc358c32",
+              "name": "resumeText",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "038ae975-04f4-4263-95e3-31830c986a73",
+              "name": "jdText",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "b2ba1d3b-5040-426d-ae94-6a5f01b064d5",
+              "name": "Candidate Name",
+              "value": "={{$json.text.split('\\n')[0]}}",
+              "type": "string"
+            },
+            {
+              "id": "64ad48ba-84ad-463f-b840-7853c2d44178",
+              "name": "Email",
+              "value": "={{$json.text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/)?.[0] || \"Not found\"}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        -288
+      ],
+      "id": "a585567d-350e-4719-a04f-98df4c3b3633",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Qp1g7PNyjWXTMPK16GLeViDpwlsIficmWkgi21hZM1c",
+          "mode": "list",
+          "cachedResultName": "Resume Scoring",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Qp1g7PNyjWXTMPK16GLeViDpwlsIficmWkgi21hZM1c/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet 1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Candidate Name ",
+              "displayName": "Candidate Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Mobile",
+              "displayName": "Mobile",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resume File",
+              "displayName": "Resume File",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "relevanceScore",
+              "displayName": "relevanceScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "explanation",
+              "displayName": "explanation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Processed Time",
+              "displayName": "Processed Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        96
+      ],
+      "id": "8180f5db-2982-41ee-84bf-e57991a1ef55",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "tJmxXBjaBuW7T49J",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders1": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "b47dc63e-9a48-4e0c-975e-a07e0f3aa37f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3425eb937cde44e0e30b39161d96a74bae4e5d6f1da8cfca6b60fe3475cf6355"
+  },
+  "id": "BzMysrCNY8vAc491",
+  "tags": []
+}
